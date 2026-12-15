@@ -11,6 +11,7 @@
 <meta property="og:url" content="https://konopasek.me/">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0f19'/%3E%3Cpath d='M16 5l9 4v6c0 6-4 10-9 12-5-2-9-6-9-12V9z' fill='none' stroke='%2322d3ee' stroke-width='2.2'/%3E%3Cpath d='M12 16l3 3 5-6' fill='none' stroke='%2334d399' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script>document.documentElement.classList.add("js");</script>
 <style>
   :root {
     --bg: #0b0f19;
@@ -29,7 +30,7 @@
   }
   *, *::before, *::after { box-sizing: border-box; }
   html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation: none !important; transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
   body {
     margin: 0;
     background: var(--bg);
@@ -184,9 +185,111 @@
   footer { border-top: 1px solid var(--border); padding: 36px 0 44px; color: var(--muted); font-size: 14px; }
   footer .wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
   footer a { font-family: var(--mono); }
+
+  /* ===== Motion layer (progressive enhancement, all static without JS) ===== */
+
+  /* Scroll progress bar: pure CSS scroll-driven animation where supported */
+  .progress { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 20; pointer-events: none;
+    background: linear-gradient(90deg, var(--cyan), var(--emerald)); transform-origin: 0 50%; transform: scaleX(0); display: none; }
+  @supports (animation-timeline: scroll()) {
+    .progress { display: block; animation: progress linear both; animation-timeline: scroll(root); }
+    @keyframes progress { to { transform: scaleX(1); } }
+  }
+
+  /* Header gains depth once the page scrolls */
+  header.site { transition: background .25s ease, box-shadow .25s ease; }
+  header.site.scrolled { background: rgba(11,15,25,.9); box-shadow: 0 10px 30px -18px rgba(0,0,0,.9); }
+  nav.links a { position: relative; transition: color .2s ease; }
+  nav.links a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; border-radius: 2px;
+    background: linear-gradient(90deg, var(--cyan), var(--emerald)); transform: scaleX(0); transition: transform .25s ease; }
+  nav.links a:hover::after, nav.links a.active::after { transform: scaleX(1); }
+  nav.links a.active { color: var(--text); }
+
+  /* Hero: aurora glow + network canvas */
+  .hero { position: relative; overflow: hidden; isolation: isolate; }
+  .hero::before, .hero::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; filter: blur(80px); opacity: .5; pointer-events: none; }
+  .hero::before { width: 520px; height: 520px; top: -180px; left: -120px; background: radial-gradient(circle, rgba(34,211,238,.35), transparent 65%); animation: drift 18s ease-in-out infinite alternate; }
+  .hero::after { width: 460px; height: 460px; bottom: -200px; right: -80px; background: radial-gradient(circle, rgba(52,211,153,.28), transparent 65%); animation: drift 22s ease-in-out infinite alternate-reverse; }
+  @keyframes drift { to { transform: translate(120px, 60px) scale(1.15); } }
+  #net { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: .55;
+    mask-image: radial-gradient(ellipse 90% 80% at 60% 40%, #000 35%, transparent 85%);
+    -webkit-mask-image: radial-gradient(ellipse 90% 80% at 60% 40%, #000 35%, transparent 85%); }
+
+  /* Living gradient headline */
+  h1 .grad { background-image: linear-gradient(90deg, var(--cyan), var(--emerald), var(--cyan)); background-size: 200% auto; animation: sheen 6s linear infinite; }
+  @keyframes sheen { to { background-position: 200% center; } }
+
+  /* Button shine */
+  .btn { position: relative; overflow: hidden; }
+  .btn-primary::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.45), transparent); transform: skewX(-20deg); transition: left .6s ease; }
+  .btn-primary:hover::after { left: 120%; }
+  .btn svg { transition: transform .2s ease; }
+  .btn:hover svg { transform: translateX(3px); }
+
+  /* Terminal: subtle float + scanline */
+  .term { position: relative; animation: float 7s ease-in-out infinite; }
+  @keyframes float { 50% { transform: translateY(-8px); } }
+  .term::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 80px; pointer-events: none;
+    background: linear-gradient(rgba(34,211,238,.06), transparent); animation: scan 5s linear infinite; }
+  @keyframes scan { from { transform: translateY(-80px); } to { transform: translateY(420px); } }
+  .term pre { min-height: 15.5em; }
+  .term .ln { animation: lnIn .25s ease both; }
+  @keyframes lnIn { from { opacity: 0; transform: translateX(-4px); } }
+
+  /* Ticker / marquee */
+  .ticker { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: rgba(15,21,36,.6); overflow: hidden; position: relative; z-index: 1;
+    mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+  .ticker-track { display: flex; width: max-content; animation: marquee 40s linear infinite; }
+  .ticker:hover .ticker-track { animation-play-state: paused; }
+  .ticker ul { display: flex; list-style: none; margin: 0; padding: 14px 0; }
+  .ticker li { font-family: var(--mono); font-size: 13px; color: var(--muted); white-space: nowrap; padding: 0 22px; display: flex; align-items: center; gap: 22px; }
+  .ticker li::after { content: "◆"; font-size: 8px; color: var(--cyan); opacity: .7; }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .ticker-track { flex-wrap: wrap; width: auto; } .ticker ul[aria-hidden] { display: none; } }
+
+  /* Cards: pointer-following spotlight + gradient border */
+  .card { overflow: hidden; }
+  .card::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s ease;
+    background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), rgba(34,211,238,.12), transparent 60%); }
+  .card:hover::before { opacity: 1; }
+  .card .ico { transition: transform .3s ease, box-shadow .3s ease; }
+  .card:hover .ico { transform: translateY(-2px) rotate(-4deg); box-shadow: 0 8px 24px -10px currentColor; }
+  .card > * { position: relative; }
+  .card .num { position: absolute; }
+
+  /* Architecture diagram: packets flowing between layers */
+  .link-v { position: relative; overflow: visible; }
+  .link-v::after { content: ""; position: absolute; left: -2.5px; top: 0; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--cyan); box-shadow: 0 0 10px var(--cyan); animation: packet 1.8s ease-in infinite; }
+  .link-v:nth-of-type(2)::after { animation-delay: .6s; }
+  .link-v:nth-of-type(4)::after { animation-delay: 1.2s; }
+  @keyframes packet { 0% { top: -3px; opacity: 0; } 20% { opacity: 1; } 100% { top: 19px; opacity: 0; } }
+  .layer, .host { transition: border-color .25s ease, transform .25s ease, box-shadow .25s ease; }
+  .layer:hover, .host:hover { transform: translateY(-2px); border-color: var(--cyan); box-shadow: 0 10px 30px -18px rgba(34,211,238,.8); }
+  .host:hover svg { color: var(--cyan); }
+  .layer.ai { animation: glow 3.6s ease-in-out infinite; }
+  @keyframes glow { 50% { box-shadow: 0 0 0 1px rgba(34,211,238,.25), 0 0 28px -6px rgba(34,211,238,.45); } }
+
+  /* CTA band: slowly rotating conic border */
+  .cta-band { position: relative; isolation: isolate; }
+  @property --a { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+  .cta-band::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: conic-gradient(from var(--a), transparent 0 70%, var(--cyan), var(--emerald), transparent 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+    animation: spin 6s linear infinite; }
+  @keyframes spin { to { --a: 360deg; } }
+
+  /* Scroll reveal: only hidden when JS is running */
+  .js .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); }
+  .js .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .js .reveal { opacity: 1; transform: none; } #net { display: none; } }
 </style>
 </head>
 <body>
+<div class="progress" aria-hidden="true"></div>
 
 <header class="site">
   <div class="wrap">
@@ -204,6 +307,7 @@
 
 <main id="top">
   <section class="hero">
+    <canvas id="net" aria-hidden="true"></canvas>
     <div class="wrap hero-grid">
       <div>
         <div class="tag"><i></i>Early-stage · Accepting design partners</div>
@@ -231,29 +335,34 @@
     </div>
   </section>
 
-  <hr class="divider">
+  <div class="ticker" aria-label="Focus areas">
+    <div class="ticker-track">
+      <ul><li>Claude API orchestration</li><li>Linux servers</li><li>WSL dev environments</li><li>Windows workstations</li><li>Network telemetry</li><li>Anomaly diagnosis</li><li>Vulnerability assessment</li><li>Configuration hardening</li><li>Incident response</li><li>Packet capture analysis</li><li>Human-approved remediation</li><li>Auditable trails</li></ul>
+      <ul aria-hidden="true"><li>Claude API orchestration</li><li>Linux servers</li><li>WSL dev environments</li><li>Windows workstations</li><li>Network telemetry</li><li>Anomaly diagnosis</li><li>Vulnerability assessment</li><li>Configuration hardening</li><li>Incident response</li><li>Packet capture analysis</li><li>Human-approved remediation</li><li>Auditable trails</li></ul>
+    </div>
+  </div>
 
   <section id="capabilities">
     <div class="wrap">
-      <div class="section-head">
+      <div class="section-head reveal">
         <p class="eyebrow">// core capabilities</p>
         <h2>From raw telemetry to verified remediation</h2>
         <p>Three building blocks that turn day-to-day infrastructure noise into understood, documented and repeatable action.</p>
       </div>
       <div class="cards">
-        <article class="card">
+        <article class="card reveal">
           <span class="num">01</span>
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 10l2-2 2 3 2-4 2 3h2"/></svg></div>
           <h3>Autonomous NetOps Bots</h3>
           <p>Custom AI agents built on Claude API that monitor network telemetry, diagnose anomalies in real time, and automate routine administration across hybrid Linux, WSL, and Windows environments.</p>
         </article>
-        <article class="card">
+        <article class="card reveal">
           <span class="num">02</span>
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3.5v5.5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6.5z"/><path d="M9 12l2 2 4-4"/></svg></div>
           <h3>Defensive Security &amp; Auditing Lab</h3>
           <p>A structured environment for vulnerability assessment, configuration hardening, and defensive validation—turning complex security findings into clear, actionable remediation steps.</p>
         </article>
-        <article class="card">
+        <article class="card reveal">
           <span class="num">03</span>
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13l-1.5 2L9 17M15 13l1.5 2-1.5 2"/></svg></div>
           <h3>Reproducible Security Playbooks</h3>
@@ -267,7 +376,7 @@
 
   <section id="architecture">
     <div class="wrap arch">
-      <div class="arch-text">
+      <div class="arch-text reveal">
         <p class="eyebrow">// architecture</p>
         <h2>Built for Hybrid Infrastructure</h2>
         <p>Real environments are rarely uniform. Engineers write code in WSL, operate from Windows workstations, and run production on Linux servers. The SecLab toolkit bridges all three through a single AI-assisted command-line interface and Claude API workflows, so the same diagnostics, audits and playbooks run wherever the problem lives.</p>
@@ -279,7 +388,7 @@
         </ul>
       </div>
 
-      <div class="diagram" role="img" aria-label="Architecture diagram: a human engineer approves actions proposed by the AI orchestration layer, which runs a unified CLI on Windows workstations, WSL environments and Linux servers">
+      <div class="diagram reveal" style="--d:.15s" role="img" aria-label="Architecture diagram: a human engineer approves actions proposed by the AI orchestration layer, which runs a unified CLI on Windows workstations, WSL environments and Linux servers">
         <div class="layer human"><b>Human engineer</b><small>review · approve</small></div>
         <div class="link-v"></div>
         <div class="layer ai"><b>Claude API orchestration</b><small>reason · plan · report</small></div>
@@ -297,7 +406,7 @@
 
   <section id="contact" style="padding-top:0">
     <div class="wrap">
-      <div class="cta-band">
+      <div class="cta-band reveal">
         <div>
           <h2>Join the early access program</h2>
           <p>We are working with a small group of teams running hybrid infrastructure. Tell us about your environment.</p>
@@ -314,6 +423,153 @@
     <a href="mailto:petr@konopasek.me">petr@konopasek.me</a>
   </div>
 </footer>
+
+<script>
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  root.classList.add("js");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* Header state + active nav link */
+  const header = document.querySelector("header.site");
+  const onScroll = () => header.classList.toggle("scrolled", window.scrollY > 8);
+  onScroll();
+  window.addEventListener("scroll", onScroll, { passive: true });
+
+  const navLinks = [...document.querySelectorAll("nav.links a")];
+  if ("IntersectionObserver" in window) {
+    const spy = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        navLinks.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id));
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    document.querySelectorAll("section[id]").forEach((s) => spy.observe(s));
+
+    /* Scroll reveal with stagger for cards */
+    document.querySelectorAll(".card.reveal").forEach((c, i) => c.style.setProperty("--d", (i * 0.12) + "s"));
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+    }, { threshold: 0.15 });
+    document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+  } else {
+    document.querySelectorAll(".reveal").forEach((el) => el.classList.add("in"));
+  }
+
+  /* Card spotlight follows the pointer */
+  document.querySelectorAll(".card").forEach((card) => {
+    card.addEventListener("pointermove", (e) => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", (e.clientX - r.left) + "px");
+      card.style.setProperty("--my", (e.clientY - r.top) + "px");
+    });
+  });
+
+  if (reduce) return;
+
+  /* Terminal: replay the session line by line */
+  const pre = document.querySelector(".term pre");
+  if (pre) {
+    const lines = pre.innerHTML.split("\n");
+    const cmd = "seclab diagnose --scope hybrid";
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    let visible = true;
+    const termIO = "IntersectionObserver" in window && new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
+    if (termIO) termIO.observe(pre);
+    const waitVisible = async () => { while (!visible || document.hidden) await sleep(400); };
+
+    const play = async () => {
+      for (;;) {
+        await waitVisible();
+        pre.innerHTML = '<span class="c-p">$</span> <span class="typed"></span><span class="cursor"></span>';
+        const typed = pre.querySelector(".typed");
+        for (const ch of cmd) { typed.textContent += ch; await sleep(45 + Math.random() * 55); }
+        await sleep(350);
+        pre.querySelector(".cursor").remove();
+        for (let i = 1; i < lines.length; i++) {
+          await sleep(i === lines.length - 1 ? 700 : 280 + Math.random() * 380);
+          const ln = document.createElement("span");
+          ln.className = "ln";
+          ln.innerHTML = "\n" + lines[i];
+          pre.appendChild(ln);
+        }
+        await sleep(6500);
+      }
+    };
+    play();
+  }
+
+  /* Hero: lightweight animated network graph */
+  const canvas = document.getElementById("net");
+  if (canvas && canvas.getContext) {
+    const ctx = canvas.getContext("2d");
+    const hero = canvas.parentElement;
+    let w = 0, h = 0, dpr = 1, nodes = [], running = true, raf = 0, inView = true;
+    const mouse = { x: -9999, y: -9999 };
+
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = hero.clientWidth; h = hero.clientHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.round(Math.min(70, (w * h) / 16000));
+      nodes = Array.from({ length: count }, () => ({
+        x: Math.random() * w, y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35,
+        r: Math.random() * 1.6 + 0.8, hot: Math.random() < 0.12
+      }));
+    };
+
+    const LINK = 130;
+    const frame = () => {
+      ctx.clearRect(0, 0, w, h);
+      for (const n of nodes) {
+        n.x += n.vx; n.y += n.vy;
+        if (n.x < 0 || n.x > w) n.vx *= -1;
+        if (n.y < 0 || n.y > h) n.vy *= -1;
+      }
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j];
+          const dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy);
+          if (d < LINK) {
+            ctx.strokeStyle = "rgba(34,211,238," + (0.18 * (1 - d / LINK)) + ")";
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          }
+        }
+        const md = Math.hypot(a.x - mouse.x, a.y - mouse.y);
+        if (md < 180) {
+          ctx.strokeStyle = "rgba(52,211,153," + (0.35 * (1 - md / 180)) + ")";
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
+        }
+        ctx.fillStyle = a.hot ? "rgba(52,211,153,.9)" : "rgba(148,163,184,.7)";
+        ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2); ctx.fill();
+      }
+      if (running) raf = requestAnimationFrame(frame);
+    };
+
+    const start = () => { if (!running && inView && !document.hidden) { running = true; raf = requestAnimationFrame(frame); } };
+    const stop = () => { running = false; cancelAnimationFrame(raf); };
+
+    resize();
+    raf = requestAnimationFrame(frame);
+    let rt;
+    window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(resize, 150); });
+    hero.addEventListener("pointermove", (e) => {
+      const r = hero.getBoundingClientRect();
+      mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
+    });
+    hero.addEventListener("pointerleave", () => { mouse.x = mouse.y = -9999; });
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([e]) => { inView = e.isIntersecting; inView ? start() : stop(); }).observe(hero);
+    }
+    document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+  }
+})();
+</script>
 
 </body>
 </html>
